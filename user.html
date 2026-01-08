@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Eddy Current Testing</title>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #020617;
+      --bg-elevated: #020818;
+      --card: #020617;
+      --card-soft: #020617;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56,189,248,0.24);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #1f2937;
+      --danger: #f97373;
+      --radius-xl: 18px;
+      --shadow-soft: 0 18px 45px rgba(0,0,0,0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #0f172a 0, #020617 55%);
+      color: var(--text);
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Top gradient header */
+    /* HERO PILL HEADER  ------------------------------------------------------ */
+
+.hero-pill {
+  position: relative;
+  border-radius: 999px;
+  padding: 18px 26px 22px;
+  overflow: hidden;
+  background: linear-gradient(120deg, #22d3ee, #6366f1, #22c55e);
+  background-size: 220% 220%;
+  animation: heroGradient 14s ease-in-out infinite;
+  box-shadow:
+    0 20px 55px rgba(15, 23, 42, 0.85),
+    0 0 0 1px rgba(15, 23, 42, 0.75);
+}
+
+/* soft glow halo */
+.hero-pill::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background: radial-gradient(circle at top left,
+    rgba(255, 255, 255, 0.28),
+    transparent 55%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* subtle inner glass layer */
+.hero-pill::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(15, 23, 42, 0.16),
+    rgba(15, 23, 42, 0.05)
+  );
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.hero-pill-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  z-index: 1;
+}
+
+/* Left block */
+.hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* badge chip */
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e0f2fe;
+}
+
+.hero-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #22c55e;
+  box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.4);
+}
+
+/* subtitle */
+.hero-subtitle {
+  font-size: 13px;
+  max-width: 420px;
+  color: rgba(241, 245, 249, 0.92);
+}
+
+/* Right block: title */
+.hero-right {
+  text-align: right;
+}
+
+.hero-title {
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 800;
+  color: #f9fafb;
+  text-shadow: 0 2px 8px rgba(15, 23, 42, 0.9);
+}
+
+.hero-title-break {
+  display: none;
+}
+
+/* Animation for the gradient */
+@keyframes heroGradient {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* RESPONSIVE ------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+  .hero-pill {
+    border-radius: 26px;
+    padding: 18px 18px 20px;
+  }
+
+  .hero-pill-inner {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .hero-right {
+    text-align: left;
+  }
+
+  .hero-title {
+    font-size: 21px;
+  }
+
+  .hero-title-break {
+    display: inline;
+  }
+
+  .hero-subtitle {
+    max-width: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .hero-title {
+    font-size: 19px;
+  }
+
+  .hero-badge {
+    font-size: 10px;
+    padding: 5px 11px;
+  }
+}
+
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 2fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .top-bar {
+        border-radius: 22px;
+      }
+    }
+
+    /* Main live card */
+    .primary-card {
+      background: radial-gradient(circle at top left, #0b1220 0, #020617 65%);
+      border-radius: 22px;
+      padding: 24px 22px 20px;
+      border: 1px solid rgba(148,163,184,0.35);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .metal-tag {
+      align-self: flex-start;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.6);
+      background: rgba(15,23,42,0.75);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .live-name {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .live-name span {
+      color: var(--accent);
+    }
+
+    .reading-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 14px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 480px) {
+      .reading-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .reading-block {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(51,65,85,0.9);
+    }
+
+    .reading-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+    }
+
+    .reading-value {
+      font-size: 22px;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .unit {
+      font-size: 13px;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    /* #statusBox {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(15,23,42,0.85);
+      border: 1px solid rgba(55,65,81,0.9);
+      font-size: 14px;
+      color: #e5e7eb;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    } */
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* highlight when updated */
+    .pulse {
+      animation: pulse 0.9s ease-out;
+    }
+
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(56,189,248,0.7); }
+      100% { box-shadow: 0 0 0 20px rgba(56,189,248,0); }
+    }
+
+    /* Metal grid */
+    .metal-section-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #cbd5f5;
+    }
+
+    .metal-grid {
+      background: radial-gradient(circle at top, #020617 0, #000 70%);
+      border-radius: 22px;
+      padding: 18px 18px 14px;
+      border: 1px solid rgba(30,64,175,0.6);
+      box-shadow: 0 18px 50px rgba(15,23,42,0.85);
+    }
+
+    .grid-inner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .metal-card {
+      position: relative;
+      border-radius: 18px;
+      padding: 14px 14px 12px;
+      background: radial-gradient(circle at top left, #020617 0, #020617 55%);
+      border: 1px solid var(--border);
+      box-shadow: 0 7px 18px rgba(0,0,0,0.7);
+      transition: transform 0.18s ease, box-shadow 0.18s ease,
+                  border-color 0.18s ease, background 0.18s ease;
+      cursor: pointer;
+    }
+
+    .metal-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 14px 32px rgba(15,118,255,0.55);
+      background: radial-gradient(circle at top, rgba(56,189,248,0.24), #020617 65%);
+    }
+
+    .metal-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56,189,248,0.8), 0 18px 42px rgba(37,99,235,0.85);
+    }
+
+    .metal-name {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .metal-symbol {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      border: 1px solid #22c55e;
+      color: #bbf7d0;
+      background: rgba(22,163,74,0.12);
+      margin-bottom: 7px;
+    }
+
+    .spec-line {
+      font-size: 12px;
+      margin-bottom: 2px;
+      color: var(--muted);
+    }
+
+    .spec-line span {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+
+    .desc {
+      font-size: 11px;
+      margin-top: 6px;
+      color: #9ca3af;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+   <header class="hero-pill">
+  <div class="hero-pill-inner">
+    <div class="hero-left">
+      <div class="hero-badge">
+        <span class="hero-dot"></span>
+        EDDY CURRENT TESTING · LIVE DEMO
+      </div>
+      <!-- <p class="hero-subtitle">
+        Tap a metal on the admin panel to stream live voltage and current readings
+        from the eddy-current test head.
+      </p> -->
+    </div>
+
+    <div class="hero-right">
+      <h1 class="hero-title">
+        Metal Identification by<br class="hero-title-break" />
+        Eddy Current Testing
+      </h1>
+    </div>
+  </div>
+</header>
+
+
+    <main class="layout">
+      <!-- Left: primary live reading card -->
+      <section class="primary-card" id="primaryCard">
+        <div class="metal-tag">Current Sample</div>
+        <div class="live-name" id="object">Waiting for sample…</div>
+
+        <div class="reading-row">
+          <div class="reading-block">
+            <div class="reading-label">Voltage range</div>
+            <div class="reading-value">
+              <span id="volt">--</span><span class="unit"></span>
+            </div>
+          </div>
+          <div class="reading-block">
+            <div class="reading-label">Current range</div>
+            <div class="reading-value">
+              <span id="curr">--</span><span class="unit"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="statusBox">
+          <!-- <span id="status">Waiting for readings</span> -->
+        </div>
+        <!-- <div class="hint">
+          Connected to Socket.IO server. When the operator selects a metal, the live ranges
+          and status will update here and the metal card on the right will glow.
+        </div> -->
+      </section>
+
+      <!-- Right: all metals grid -->
+      <section class="metal-grid">
+        <div class="metal-section-title">Metals · Voltage & Current Signatures</div>
+
+        <!-- ADD: pie canvas (paste this above the <div class="grid-inner"> inside .metal-grid) -->
+<div class="metal-pie-row" style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
+  <div style="flex:1;">
+    <!-- <div class="metal-section-title">Metals · Voltage & Current Signatures</div> -->
+  </div>
+
+  <!-- <div style="width:220px; min-width:180px;">
+    <canvas id="metalsPie" height="160"></canvas>
+  </div> -->
+</div>
+
+
+        <div class="grid-inner">
+          <article class="metal-card" data-metal="gold">
+    <div class="metal-name">Gold 24k</div>
+    <div class="metal-symbol">Symbol: <strong>Au (24k)</strong></div>
+    <div class="pill">Non-magnetic</div>
+    <div class="spec-line">Voltage: <span>0.09–0.12 V</span></div>
+    <div class="spec-line">Current: <span>9–12 mA</span></div>
+    <p class="desc">
+        Purest form of gold; highest conductivity stability and cleanest vector signature.
+    </p>
+</article>
+
+
+<article class="metal-card" data-metal="gold22">
+    <div class="metal-name">Gold 22K</div>
+    <div class="metal-symbol">Symbol: <strong>Au (22K)</strong></div>
+    <div class="pill">Non-magnetic</div>
+    <div class="spec-line">Voltage: <span>0.08–0.11 V</span></div>
+    <div class="spec-line">Current: <span>8–11 mA</span></div>
+    <p class="desc">
+        Slightly less conductive than 24K due to alloying; vector becomes shorter and flatter.
+    </p>
+</article>
+
+
+<article class="metal-card" data-metal="gold18">
+    <div class="metal-name">Gold 18K</div>
+    <div class="metal-symbol">Symbol: <strong>Au (18K)</strong></div>
+    <div class="pill">Non-magnetic</div>
+    <div class="spec-line">Voltage: <span>0.07–0.09 V</span></div>
+    <div class="spec-line">Current: <span>7–9 mA</span></div>
+    <p class="desc">
+        Noticeably weaker eddy-current response; alloyed metals significantly lower impedance.
+    </p>
+</article>
+
+
+          <article class="metal-card" data-metal="silver">
+            <div class="metal-name">Silver</div>
+            <div class="metal-symbol">Symbol: <strong>Ag</strong></div>
+            <div class="pill">Non-magnetic</div>
+            <div class="spec-line">Voltage: <span>0.10–0.13 V</span></div>
+            <div class="spec-line">Current: <span> 10-13</span> mA</span></div>
+            <p class="desc">
+              Very high conductivity; current is slightly lower than gold with a smooth,
+              elongated vector on the impedance plot.
+            </p>
+          </article>
+
+          <article class="metal-card" data-metal="copper">
+            <div class="metal-name">Copper</div>
+            <div class="metal-symbol">Symbol: <strong>Cu</strong></div>
+            <div class="pill">Non-magnetic</div>
+            <div class="spec-line">Voltage: <span>0.09–0.11 V</span></div>
+            <div class="spec-line">Current: <span>9-11   mA</span></div>
+            <p class="desc">
+              Strong eddy-current response; voltage drop is slightly lower than gold but
+              still shows a large, stable impedance change.
+            </p>
+          </article>
+
+          <article class="metal-card" data-metal="brass">
+            <div class="metal-name">Brass (Cu–Zn)</div>
+            <div class="metal-symbol">Symbol: <strong>CuZn</strong></div>
+            <div class="pill">Non-magnetic</div>
+            <div class="spec-line">Voltage: <span>0.06–0.08 V</span></div>
+            <div class="spec-line">Current: <span>6-8 mA</span></div>
+            <p class="desc">
+              Mixed-alloy behaviour; falls between copper and gold with noticeable phase-angle
+              shift and reduced conductivity.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+/* replace your existing handler with this block */
+(function(){
+  if (!window.socket && typeof io === 'function') {
+    window.socket = io();
+    console.log('User: created window.socket via io()');
+  }
+  const socket = window.socket;
+  if (!socket) {
+    console.error('User: Socket.IO client not available (io).');
+    return;
+  }
+
+  socket.on('connect', () => console.log('User socket connect id=', socket.id));
+  socket.on('connect_error', (err) => console.error('User socket connect_error', err));
+  socket.on('disconnect', (r) => console.warn('User socket disconnected', r));
+
+  // Only used for display names
+  const DATA = {
+    gold:{name:'Gold'},
+    gold22:{name:'Gold 22K'},
+    gold18:{name:'Gold 18K'},
+    silver:{name:'Silver'},
+    copper:{name:'Copper'},
+    brass:{name:'Brass (Cu–Zn)'},
+    thin_sample:{name:'Small sample'},
+    unknown_sample:{name:'Unknown Sample'} // optional
+  };
+
+  const objectEl = document.getElementById('object');
+  const voltEl   = document.getElementById('volt');
+  const currEl   = document.getElementById('curr');
+
+  function setWaiting() {
+    if (objectEl) objectEl.innerText = 'Waiting for sample…';
+    if (voltEl)   voltEl.innerText   = '--';
+    if (currEl)   currEl.innerText   = '--';
+  }
+
+  // expose helper to simulate incoming update messages
+  window.simulateUpdate = function(msg){
+    console.log('simulateUpdate ->', msg);
+    socket.listeners && socket.listeners('update_ui') && socket.listeners('update_ui').forEach(fn => fn(msg));
+    // fallback: call our local handler directly if it exists
+    if (typeof window._handleUpdate === 'function') window._handleUpdate(msg);
+  };
+
+  // central handler (kept local so simulateUpdate can invoke it)
+  window._handleUpdate = function(data){
+    console.log('User: received update_ui ->', data);
+    const key = data && data.message;
+
+    // sanity: log full data
+    console.log('update_ui message key:', key);
+
+    // RESET → clear UI
+    if (key === 'reset') {
+      setWaiting();
+      return;
+    }
+
+    // UNKNOWN SAMPLE → alert + show message + clear readings
+    if (key === 'unknown_sample' || key === 'unknown') {
+      // show browser alert
+      try {
+        alert(data && data.alert ? data.alert : "Unknown sample detected!");
+      } catch(e) { console.warn('alert blocked', e); }
+
+      if (objectEl) objectEl.innerText = (data && data.note) ? data.note : 'Unknown sample detected';
+      if (voltEl)   voltEl.innerText = '--';
+      if (currEl)   currEl.innerText = '--';
+      return;
+    }
+
+    // Normal metals
+    const info = DATA[key] || { name: key };
+    if (objectEl) objectEl.innerText = info.name || key;
+
+    // Use exact numeric values from server when present
+    if (data && data.voltage !== undefined && voltEl) {
+      // guard numeric
+      const v = Number(data.voltage);
+      voltEl.innerText = isNaN(v) ? '--' : v.toFixed(3) + ' V';
+    }
+    if (data && data.current !== undefined && currEl) {
+      const c = Number(data.current);
+      currEl.innerText = isNaN(c) ? '--' : c.toFixed(1) + ' mA';
+    }
+  };
+
+  // wire it up to socket.io event
+  socket.on('update_ui', window._handleUpdate);
+
+  console.log('User: handler installed for update_ui (with unknown_sample support).');
+})();
+</script>
+
+
+
+
+
+
+
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Panel</title>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+  <style>
+    body {
+      font-family: Arial;
+      padding: 20px;
+      background: #020617;
+      color: #e5e7eb;
+    }
+    h2 {
+      margin-bottom: 20px;
+    }
+    .btn {
+      padding: 12px 18px;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-block;
+      font-size: 16px;
+      border: 1px solid #38bdf8;
+      transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+    .btn:hover {
+      background: #1d4ed8;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(15,23,42,0.7);
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Eddy Current – Admin Control</h2>
+
+  <div class="btn" onclick="sendMsg('gold')">Gold</div>
+  <div class="btn" onclick="sendMsg('silver')">Silver</div>
+  <div class="btn" onclick="sendMsg('copper')">Copper</div>
+  <div class="btn" onclick="sendMsg('brass')">Brass</div>
+  <div class="btn" onclick="sendMsg('thin_sample')">Thin / Small Sample</div>
+  <!-- Admin: Reset button -->
+<!-- RESET button (copy exactly) -->
+<button id="resetBtn" 
+        style="padding:8px 12px; border-radius:8px; cursor:pointer; background:#ef4444; color:white; border:none; font-weight:700; z-index:9999; position:relative;">
+  RESET
+</button>
+<div class="btn" onclick="sendMsg('unknown_sample')">Unknown Sample</div>
+
+
+
+
+
+
+<script>
+  const socket = io();
+
+  function sendMsg(msg) {
+    socket.emit("send_message", { message: msg });
+    console.log("Sent:", msg);
+  }
+
+  (function(){
+    // Use same socket instance admin already uses.
+    const adminSocket = (typeof socket !== 'undefined') ? socket : (window.socket || (typeof io === 'function' ? io() : null));
+    if (!adminSocket) {
+      console.warn('Admin: socket instance not found; ensure you call io() before adding reset button code.');
+    }
+
+    const btn = document.getElementById('resetBtn');
+    if (!btn) {
+      console.warn('Admin: resetBtn element not found.');
+      return;
+    }
+
+    btn.addEventListener('click', () => {
+      const payload = { message: 'reset' };
+      if (adminSocket && typeof adminSocket.emit === 'function') {
+        // emit "send_message" so server handles it
+        adminSocket.emit('send_message', payload);
+        console.log('Admin: emitted send_message', payload);
+      } else {
+        console.warn('Admin: no socket to emit from.');
+      }
+    });
+
+  })(); // <-- THIS WAS MISSING
+</script>
+
+
+</body>
+</html>
